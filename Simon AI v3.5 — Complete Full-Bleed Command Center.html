@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simon AI v3.5 — Full-Screen Command Center</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Full-bleed viewport lock with zero outer margins */
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #04070e;
+        }
+
+        /* Animated futuristic grid & glow background */
+        .cyber-bg {
+            background-color: #04070e;
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(6, 182, 212, 0.16), transparent 40%),
+                radial-gradient(circle at 88% 82%, rgba(59, 130, 246, 0.14), transparent 42%),
+                linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        @keyframes floatGlow {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.45; }
+            50% { transform: translate(24px, -18px) scale(1.08); opacity: 0.65; }
+        }
+        .orb-float-1 { animation: floatGlow 11s ease-in-out infinite; }
+        .orb-float-2 { animation: floatGlow 14s ease-in-out infinite reverse; }
+
+        /* Glassmorphism panels */
+        .glass {
+            background: rgba(10, 16, 30, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+        }
+
+        .glass-strong {
+            background: rgba(7, 12, 22, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        /* Pulsing status orb */
+        @keyframes orbPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 12px rgba(6, 182, 212, 0.8), 0 0 24px rgba(16, 185, 129, 0.35);
+            }
+            50% {
+                transform: scale(1.12);
+                box-shadow: 0 0 18px rgba(6, 182, 212, 1), 0 0 34px rgba(16, 185, 129, 0.6);
+            }
+        }
+        .status-orb {
+            animation: orbPulse 2.4s ease-in-out infinite;
+        }
+
+        /* Typing indicator animation */
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+            40% { transform: translateY(-4px); opacity: 1; }
+        }
+        .typing-dot:nth-child(1) { animation: typingBounce 1.2s infinite 0s; }
+        .typing-dot:nth-child(2) { animation: typingBounce 1.2s infinite 0.15s; }
+        .typing-dot:nth-child(3) { animation: typingBounce 1.2s infinite 0.3s; }
+
+        /* Slim futuristic scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
+
+        /* Code block prose inside chat */
+        .chat-prose pre {
+            background: #020617;
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            border-radius: 0.75rem;
+            overflow-x: auto;
+            margin: 0.65rem 0;
+        }
+        .chat-prose code {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 0.82rem;
+        }
+        .chat-prose :not(pre) > code {
+            background: rgba(6, 182, 212, 0.14);
+            color: #67e8f9;
+            padding: 0.12rem 0.38rem;
+            border-radius: 0.375rem;
+            border: 1px solid rgba(6, 182, 212, 0.22);
+        }
+    </style>
+</head>
+<body class="cyber-bg text-slate-100 font-sans antialiased w-screen h-[100dvh] m-0 p-0 overflow-hidden">
+
+    <!-- =========================================================
+         FULL-SCREEN LOGIN / REGISTRATION VIEW
+         ========================================================= -->
+    <section id="authScreen" class="relative w-full h-full flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
+        <!-- Ambient background orbs -->
+        <div class="pointer-events-none fixed inset-0 overflow-hidden">
+            <div class="orb-float-1 absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-500/20 blur-3xl"></div>
+            <div class="orb-float-2 absolute -bottom-28 -right-20 w-[28rem] h-[28rem] rounded-full bg-blue-600/20 blur-3xl"></div>
+        </div>
+
+        <!-- Left Hero Panel (Desktop) -->
+        <div class="relative z-10 hidden lg:flex lg:w-1/2 xl:w-[55%] flex-col justify-between p-12 xl:p-16 border-r border-cyan-500/15 bg-slate-950/35 backdrop-blur-sm">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500/25 to-blue-600/25 border border-cyan-400/45 flex items-center justify-center">
+                    <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 status-orb"></span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl font-bold tracking-wider text-white">SIMON AI</span>
+                        <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/35">v3.5</span>
+                    </div>
+                    <p class="text-xs font-mono text-cyan-400/80 mt-0.5">FULL-SCREEN COMMAND CENTER</p>
+                </div>
+            </div>
+
+            <div class="max-w-xl space-y-6">
+                <h2 class="text-4xl xl:text-5xl font-bold tracking-tight text-white leading-tight">
+                    Intelligence that runs <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">online &amp; offline</span>.
+                </h2>
+                <p class="text-base text-slate-300 leading-relaxed">
+                    Connect your Gemini or OpenAI-compatible API key for live cloud reasoning, or switch seamlessly to the built-in offline engine for math, notes, tasks, and code templates.
+                </p>
+
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                    <div class="p-4 rounded-2xl glass">
+                        <p class="text-xs font-mono text-cyan-300 mb-1">PER-USER HISTORY</p>
+                        <p class="text-xs text-slate-400">Every account keeps its own persistent conversations, notes, and tasks.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl glass">
+                        <p class="text-xs font-mono text-emerald-300 mb-1">DUAL AUTH ENGINE</p>
+                        <p class="text-xs text-slate-400">Supports PHP (<code class="text-cyan-300">auth.php</code>) + instant local fallback with zero downtime.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+                <span>Created by <strong class="text-cyan-300">Simon</strong></span>
+                <span>SYSTEM READY • v3.5</span>
+            </div>
+        </div>
+
+        <!-- Right Auth Form Panel -->
+        <div class="relative z-10 flex-1 flex flex-col justify-center items-center p-6 sm:p-10 w-full min-h-full lg:min-h-0">
+            <!-- Mobile Brand Header -->
+            <div class="lg:hidden flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/25 to-blue-600/25 border border-cyan-400/45 flex items-center justify-center">
+                    <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 status-orb"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xl font-bold tracking-wider text-white">SIMON AI</span>
+                    <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/35">v3.5</span>
+                </div>
+            </div>
+
+            <div class="w-full max-w-md glass rounded-3xl p-7 sm:p-9 shadow-2xl shadow-black/40 border border-cyan-400/25">
+                <div class="flex items-center justify-between mb-6 gap-2">
+                    <div>
+                        <h3 id="authHeading" class="text-xl font-bold text-white">Welcome back</h3>
+                        <p id="authSubheading" class="text-xs text-slate-400 mt-1">Sign in to access your workspace</p>
+                    </div>
+                    <span id="authModeBadge" class="px-2.5 py-1 rounded-full text-[10px] font-mono border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 shrink-0">
+                        LOCAL + PHP
+                    </span>
+                </div>
+
+                <!-- Switch Tabs -->
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800 mb-6">
+                    <button type="button" id="tabLoginBtn" class="py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/35 transition">
+                        Sign In
+                    </button>
+                    <button type="button" id="tabRegisterBtn" class="py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                        Create Account
+                    </button>
+                </div>
+
+                <!-- Native Auth Form -->
+                <form id="authForm" novalidate class="space-y-4">
+                    <div id="authFeedbackBox" class="hidden px-3.5 py-2.5 rounded-xl text-xs border"></div>
+
+                    <div>
+                        <label for="authUsername" class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+                        <input
+                            id="authUsername"
+                            type="text"
+                            required
+                            autocomplete="username"
+                            placeholder="e.g., simon (3+ chars)"
+                            class="w-full px-4 py-3 text-sm rounded-xl bg-slate-950/90 border border-slate-700/80 text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="authPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                        <input
+                            id="authPassword"
+                            type="password"
+                            required
+                            autocomplete="current-password"
+                            placeholder="Enter password (4+ chars)"
+                            class="w-full px-4 py-3 text-sm rounded-xl bg-slate-950/90 border border-slate-700/80 text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+                        >
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="authSubmitBtn"
+                        class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-semibold shadow-lg shadow-cyan-500/20 disabled:opacity-50 transition"
+                    >
+                        Sign In to Simon AI
+                    </button>
+                </form>
+
+                <!-- Footer Links -->
+                <div class="mt-6 pt-5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Created by <strong class="text-cyan-300">Simon</strong></span>
+                    <button type="button" id="openPhpFromAuthBtn" class="text-cyan-400 hover:text-cyan-300 font-mono transition">
+                        PHP / API Setup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         FULL-SCREEN EDGE-TO-EDGE DASHBOARD
+         ========================================================= -->
+    <div id="dashboardApp" class="hidden w-full h-full flex-col overflow-hidden">
+
+        <!-- Top Command Header -->
+        <header class="glass-strong z-30 shrink-0 w-full h-16 px-4 sm:px-6 flex items-center justify-between gap-3 border-b border-cyan-500/15">
+            <div class="flex items-center gap-3 min-w-0">
+                <button
+                    id="sidebarToggleBtn"
+                    type="button"
+                    aria-label="Toggle sidebar"
+                    class="p-2 rounded-xl text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 border border-slate-700/60 transition"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-400/40 shrink-0">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 status-orb"></span>
+                    </div>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h1 class="text-base sm:text-lg font-bold tracking-wider text-white truncate">SIMON AI</h1>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/35 shrink-0">
+                            v3.5
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <!-- Live Network Pill -->
+                <div id="networkPill" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border">
+                    <span id="networkDot" class="w-2 h-2 rounded-full"></span>
+                    <span id="networkText">ONLINE</span>
+                </div>
+
+                <!-- Hybrid Mode Toggle -->
+                <div class="inline-flex items-center p-1 rounded-xl bg-slate-900/90 border border-slate-700/70">
+                    <button id="modeOnlineBtn" type="button" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition">
+                        Online
+                    </button>
+                    <button id="modeOfflineBtn" type="button" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition">
+                        Offline
+                    </button>
+                </div>
+
+                <!-- API & PHP Settings Button -->
+                <button
+                    id="openSettingsBtn"
+                    type="button"
+                    title="API Key & PHP Auth Settings"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 transition"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="hidden sm:inline">API / PHP</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Full-Height Workspace Body -->
+        <div class="flex-1 flex w-full min-h-0 overflow-hidden relative">
+
+            <!-- Mobile Sidebar Backdrop -->
+            <div id="sidebarBackdrop" class="fixed inset-0 z-30 bg-black/65 backdrop-blur-sm hidden lg:hidden"></div>
+
+            <!-- Sidebar -->
+            <aside
+                id="sidebar"
+                class="fixed lg:static inset-y-0 left-0 z-40 w-72 xl:w-80 shrink-0 glass-strong border-r border-cyan-500/15 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out"
+            >
+                <div class="p-3.5 border-b border-slate-800/80">
+                    <button
+                        id="newChatBtn"
+                        type="button"
+                        class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-sm font-semibold shadow-lg shadow-cyan-500/15 transition"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        New Conversation
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-3 space-y-5">
+                    <!-- Persistent Per-User Chat History -->
+                    <section>
+                        <div class="px-2 mb-2 flex items-center justify-between">
+                            <h2 class="text-[11px] font-mono uppercase tracking-widest text-slate-400">Chat History</h2>
+                            <span id="chatCountBadge" class="text-[10px] font-mono text-cyan-400">0</span>
+                        </div>
+                        <div id="chatList" class="space-y-1"></div>
+                    </section>
+
+                    <!-- Service Status Hub -->
+                    <section class="pt-3 border-t border-slate-800/80">
+                        <div class="px-2 mb-2.5 flex items-center justify-between">
+                            <h2 class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">Service Hub</h2>
+                            <span class="text-[10px] font-mono text-slate-400">LIVE</span>
+                        </div>
+                        <div id="serviceHub" class="space-y-2"></div>
+                    </section>
+                </div>
+
+                <!-- Sidebar Footer -->
+                <div class="p-3 border-t border-slate-800/80 space-y-2.5 bg-slate-950/40">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button
+                            id="exportMdBtn"
+                            type="button"
+                            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/70 transition"
+                        >
+                            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            Export MD
+                        </button>
+                        <button
+                            id="exportJsonBtn"
+                            type="button"
+                            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/70 transition"
+                        >
+                            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2"/>
+                            </svg>
+                            Backup JSON
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div id="userAvatar" class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/35 text-cyan-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">S</div>
+                            <div class="min-w-0">
+                                <p id="userDisplayName" class="text-xs font-semibold text-white truncate">user</p>
+                                <p class="text-[10px] font-mono text-slate-500 truncate">Created by Simon</p>
+                            </div>
+                        </div>
+                        <button
+                            id="logoutBtn"
+                            type="button"
+                            title="Sign out"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-300 hover:bg-rose-500/15 border border-rose-500/25 transition shrink-0"
+                        >
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Full-Width Chat Stage -->
+            <main class="flex-1 flex flex-col w-full min-w-0 min-h-0 overflow-hidden bg-slate-950/20">
+                <!-- Active Chat Sub-Header (flex-wrap + min-w-0 + truncate prevents mobile overlap) -->
+                <div class="w-full px-4 sm:px-6 lg:px-8 py-2.5 border-b border-slate-800/60 flex flex-wrap items-center justify-between gap-2 bg-slate-950/35 shrink-0">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <span id="activeChatTitle" class="text-xs sm:text-sm font-medium text-slate-200 truncate">New Conversation</span>
+                        <button
+                            id="renameActiveChatBtn"
+                            type="button"
+                            title="Rename conversation"
+                            class="p-1 rounded-md text-slate-500 hover:text-cyan-300 hover:bg-cyan-500/10 transition shrink-0"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <span id="activeEngineBadge" class="max-w-full px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono border truncate shrink-0">
+                        OFFLINE • LOCAL
+                    </span>
+                </div>
+
+                <!-- Messages Stream -->
+                <div id="messagesContainer" class="flex-1 w-full overflow-y-auto px-4 sm:px-6 lg:px-10 py-6 space-y-5"></div>
+
+                <!-- Quick Action Chips -->
+                <div class="w-full px-4 sm:px-6 lg:px-10 pt-2 pb-1 flex items-center gap-2 overflow-x-auto shrink-0">
+                    <button data-prompt="Solve (125 * 4) + 78 / 2" type="button" class="quick-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/80 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-300 border border-slate-700/70 hover:border-cyan-400/40 transition">
+                        Solve math
+                    </button>
+                    <button data-prompt="Write HTML code for a futuristic button" type="button" class="quick-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/80 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-300 border border-slate-700/70 hover:border-cyan-400/40 transition">
+                        Write HTML code
+                    </button>
+                    <button data-prompt="Give me a 7-day study plan" type="button" class="quick-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/80 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-300 border border-slate-700/70 hover:border-cyan-400/40 transition">
+                        Study plan
+                    </button>
+                    <button data-prompt="System status" type="button" class="quick-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/80 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-300 border border-slate-700/70 hover:border-cyan-400/40 transition">
+                        System status
+                    </button>
+                    <button data-prompt="Show my notes" type="button" class="quick-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/80 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-300 border border-slate-700/70 hover:border-cyan-400/40 transition">
+                        Show my notes
+                    </button>
+                </div>
+
+                <!-- Composer Bar -->
+                <div class="w-full px-4 sm:px-6 lg:px-10 pb-4 pt-2 shrink-0">
+                    <form id="chatForm" class="w-full glass rounded-2xl p-2 flex items-end gap-2 shadow-xl shadow-black/30 focus-within:border-cyan-400/50 transition">
+                        <button
+                            type="button"
+                            id="voiceBtn"
+                            title="Voice input (Web Speech API)"
+                            class="p-2.5 rounded-xl text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition shrink-0"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                            </svg>
+                        </button>
+
+                        <textarea
+                            id="promptInput"
+                            rows="1"
+                            placeholder="Message Simon AI v3.5... (Try: 'note: Buy USB-C cable' or 'solve 24*15')"
+                            class="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 px-2 py-2.5 max-h-40 resize-none focus:outline-none"
+                        ></textarea>
+
+                        <button
+                            type="submit"
+                            id="sendBtn"
+                            aria-label="Send message"
+                            class="p-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-md shadow-cyan-500/20 disabled:opacity-40 transition shrink-0"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         API KEY & PHP BACKEND SETTINGS MODAL
+         ========================================================= -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-xl max-h-[90dvh] flex flex-col glass-strong rounded-2xl shadow-2xl overflow-hidden border border-cyan-400/25">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                    <h2 class="text-base font-semibold text-white">API &amp; PHP Auth Setup</h2>
+                </div>
+                <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="settingsForm" class="p-6 space-y-5 overflow-y-auto">
+                <!-- Online AI API Section -->
+                <div class="space-y-3">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-300">1. Online AI Provider</h3>
+                    <div>
+                        <label for="providerSelect" class="block text-xs font-medium text-slate-300 mb-1">AI Provider</label>
+                        <select id="providerSelect" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-cyan-400 focus:outline-none">
+                            <option value="gemini">Google Gemini API</option>
+                            <option value="openai">OpenAI-Compatible API</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="apiKeyInput" class="block text-xs font-medium text-slate-300 mb-1">API Key (stored locally)</label>
+                        <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Paste your API key here..." class="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div id="customEndpointGroup" class="hidden">
+                        <label for="endpointInput" class="block text-xs font-medium text-slate-300 mb-1">Endpoint URL</label>
+                        <input id="endpointInput" type="url" placeholder="https://api.openai.com/v1/chat/completions" class="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="modelInput" class="block text-xs font-medium text-slate-300 mb-1">Model Name</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="modelPresetSelect" class="sm:w-48 px-3 py-2.5 text-xs font-mono rounded-xl bg-slate-950 border border-slate-700 text-slate-200 focus:border-cyan-400 focus:outline-none">
+                                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                                <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                                <option value="gpt-4o-mini">gpt-4o-mini</option>
+                                <option value="custom">Custom...</option>
+                            </select>
+                            <input id="modelInput" type="text" placeholder="gemini-3.5-flash-lite" class="flex-1 min-w-0 px-3.5 py-2.5 text-sm font-mono rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-cyan-400 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dual PHP + Local Auth Section -->
+                <div class="space-y-3 pt-4 border-t border-slate-800">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-300">2. Dual Auth: PHP Backend + Local Fallback</h3>
+
+                    <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800 cursor-pointer">
+                        <div>
+                            <p class="text-xs font-medium text-slate-200">Enable PHP Auth Endpoint</p>
+                            <p class="text-[11px] text-slate-500">Uses <code class="text-cyan-300">auth.php</code> when enabled.</p>
+                        </div>
+                        <input id="phpAuthEnabledInput" type="checkbox" class="w-4 h-4 rounded accent-cyan-500">
+                    </label>
+
+                    <div>
+                        <label for="phpAuthUrlInput" class="block text-xs font-medium text-slate-300 mb-1">PHP Endpoint URL</label>
+                        <input id="phpAuthUrlInput" type="text" placeholder="auth.php" class="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-cyan-400 focus:outline-none">
+                    </div>
+
+                    <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800 cursor-pointer">
+                        <div>
+                            <p class="text-xs font-medium text-slate-200">Allow Local Fallback</p>
+                            <p class="text-[11px] text-slate-500">Falls back to local accounts if PHP is unreachable or on <code class="text-cyan-300">file://</code>.</p>
+                        </div>
+                        <input id="localFallbackEnabledInput" type="checkbox" class="w-4 h-4 rounded accent-emerald-500">
+                    </label>
+
+                    <div class="rounded-xl overflow-hidden border border-cyan-500/25 bg-slate-950">
+                        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+                            <span>auth.php (drop-in server file)</span>
+                            <button type="button" id="copyPhpBtn" class="px-2.5 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 transition">Copy PHP</button>
+                        </div>
+                        <pre class="p-3 text-[11px] font-mono text-cyan-100 overflow-x-auto max-h-44"><code id="phpSnippetCode"></code></pre>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2">
+                    <button type="button" id="clearKeyBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition">Clear API Key</button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="cancelSettingsBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-cyan-600 hover:bg-cyan-500 text-white transition">Save Settings</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rename Chat Modal -->
+    <div id="renameModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-sm glass-strong rounded-2xl p-6 space-y-4 border border-cyan-400/25 shadow-2xl">
+            <h3 class="text-base font-semibold text-white">Rename conversation</h3>
+            <form id="renameForm" class="space-y-4">
+                <input id="renameInput" type="text" required class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-cyan-400 focus:outline-none">
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" id="cancelRenameBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-cyan-600 hover:bg-cyan-500 text-white transition">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-sm glass-strong rounded-2xl p-6 space-y-4 border border-rose-500/30 shadow-2xl">
+            <h3 class="text-base font-semibold text-white">Delete conversation?</h3>
+            <p id="deleteChatName" class="text-xs text-slate-400 truncate"></p>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button id="cancelDeleteBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">Cancel</button>
+                <button id="confirmDeleteBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-500 text-white transition">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl glass-strong border border-cyan-400/35 text-cyan-200 text-xs font-medium shadow-xl">
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Complete drop-in PHP Auth script
+            const PHP_BACKEND_SNIPPET = `<?php
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['ok' => false, 'error' => 'Method not allowed.']);
+    exit;
+}
+
+session_start();
+
+$storageFile = __DIR__ . '/simon_users.json';
+if (!file_exists($storageFile)) {
+    if (file_put_contents($storageFile, json_encode([])) === false) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Cannot initialize user storage file.']);
+        exit;
+    }
+}
+
+$raw = file_get_contents('php://input');
+$input = json_decode($raw ?: '[]', true);
+if (!is_array($input)) {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'error' => 'Invalid JSON payload.']);
+    exit;
+}
+
+$action = $input['action'] ?? '';
+$username = strtolower(trim($input['username'] ?? ''));
+$password = (string)($input['password'] ?? '');
+
+$users = json_decode((string)file_get_contents($storageFile), true);
+if (!is_array($users)) {
+    $users = [];
+}
+
+if ($action === 'register') {
+    if (strlen($username) < 3 || strlen($password) < 4) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Username (3+ chars) and password (4+ chars) required.']);
+        exit;
+    }
+    if (isset($users[$username])) {
+        http_response_code(409);
+        echo json_encode(['ok' => false, 'error' => 'Account already exists.']);
+        exit;
+    }
+
+    $users[$username] = [
+        'username' => $username,
+        'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+        'created_at' => gmdate('c'),
+    ];
+
+    if (file_put_contents($storageFile, json_encode($users, JSON_PRETTY_PRINT)) === false) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Failed to save account on server.']);
+        exit;
+    }
+
+    $_SESSION['simon_user'] = $username;
+    echo json_encode(['ok' => true, 'user' => ['username' => $username]]);
+    exit;
+}
+
+if ($action === 'login') {
+    if (!isset($users[$username])) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Invalid username or password.']);
+        exit;
+    }
+
+    $stored = $users[$username];
+    $valid = false;
+    if (!empty($stored['password_hash'])) {
+        $valid = password_verify($password, $stored['password_hash']);
+    } elseif (isset($stored['password'])) {
+        $valid = hash_equals((string)$stored['password'], $password);
+    }
+
+    if (!$valid) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Invalid username or password.']);
+        exit;
+    }
+
+    session_regenerate_id(true);
+    $_SESSION['simon_user'] = $username;
+    echo json_encode(['ok' => true, 'user' => ['username' => $username]]);
+    exit;
+}
+
+http_response_code(400);
+echo json_encode(['ok' => false, 'error' => 'Unsupported action.']);`;
+
+            // Storage keys
+            const GLOBAL_KEYS = {
+                SETTINGS: 'simon_ai_v35_settings',
+                MODE: 'simon_ai_v35_mode',
+                LOCAL_USERS: 'simon_ai_v35_local_users',
+                SESSION_USER: 'simon_ai_v35_session_user'
+            };
+
+            const DEFAULT_SETTINGS = {
+                provider: 'gemini',
+                apiKey: '',
+                endpoint: 'https://api.openai.com/v1/chat/completions',
+                model: 'gemini-3.5-flash-lite',
+                phpAuthEnabled: false,
+                phpAuthUrl: 'auth.php',
+                localFallbackEnabled: true
+            };
+
+            // Safe in-memory storage fallback if localStorage is blocked
+            const memoryStorage = new Map();
+            function safeStorageGet(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch {
+                    return memoryStorage.has(key) ? memoryStorage.get(key) : null;
+                }
+            }
+            function safeStorageSet(key, value) {
+                try {
+                    window.localStorage.setItem(key, value);
+                } catch {
+                    memoryStorage.set(key, value);
+                }
+            }
+            function safeStorageRemove(key) {
+                try {
+                    window.localStorage.removeItem(key);
+                } catch {
+                    memoryStorage.delete(key);
+                }
+            }
+
+            function userKey(suffix) {
+                const u = (currentUser || 'guest').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+                return `simon_ai_v35_${u}_${suffix}`;
+            }
+
+            // State
+            let currentUser = null;
+            let authMode = 'login';
+            let settings = { ...DEFAULT_SETTINGS };
+            let mode = 'offline';
+            let chats = [];
+            let activeChatId = null;
+            let notes = [];
+            let tasks = [];
+            let isGenerating = false;
+            let pendingDeleteChatId = null;
+            let pendingRenameChatId = null;
+            let recognition = null;
+            let isListening = false;
+            let toastTimer = null;
+
+            // DOM refs
+            const authScreen = document.getElementById('authScreen');
+            const dashboardApp = document.getElementById('dashboardApp');
+            const authHeading = document.getElementById('authHeading');
+            const authSubheading = document.getElementById('authSubheading');
+            const authModeBadge = document.getElementById('authModeBadge');
+            const tabLoginBtn = document.getElementById('tabLoginBtn');
+            const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+            const authForm = document.getElementById('authForm');
+            const authUsername = document.getElementById('authUsername');
+            const authPassword = document.getElementById('authPassword');
+            const authSubmitBtn = document.getElementById('authSubmitBtn');
+            const authFeedbackBox = document.getElementById('authFeedbackBox');
+            const openPhpFromAuthBtn = document.getElementById('openPhpFromAuthBtn');
+
+            const sidebar = document.getElementById('sidebar');
+            const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+            const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+            const newChatBtn = document.getElementById('newChatBtn');
+            const chatList = document.getElementById('chatList');
+            const chatCountBadge = document.getElementById('chatCountBadge');
+            const serviceHub = document.getElementById('serviceHub');
+            const userAvatar = document.getElementById('userAvatar');
+            const userDisplayName = document.getElementById('userDisplayName');
+            const logoutBtn = document.getElementById('logoutBtn');
+
+            const networkPill = document.getElementById('networkPill');
+            const networkDot = document.getElementById('networkDot');
+            const networkText = document.getElementById('networkText');
+            const modeOnlineBtn = document.getElementById('modeOnlineBtn');
+            const modeOfflineBtn = document.getElementById('modeOfflineBtn');
+            const activeEngineBadge = document.getElementById('activeEngineBadge');
+            const activeChatTitle = document.getElementById('activeChatTitle');
+            const renameActiveChatBtn = document.getElementById('renameActiveChatBtn');
+
+            const messagesContainer = document.getElementById('messagesContainer');
+            const chatForm = document.getElementById('chatForm');
+            const promptInput = document.getElementById('promptInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const voiceBtn = document.getElementById('voiceBtn');
+            const exportMdBtn = document.getElementById('exportMdBtn');
+            const exportJsonBtn = document.getElementById('exportJsonBtn');
+
+            const openSettingsBtn = document.getElementById('openSettingsBtn');
+            const settingsModal = document.getElementById('settingsModal');
+            const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+            const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+            const settingsForm = document.getElementById('settingsForm');
+            const providerSelect = document.getElementById('providerSelect');
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const customEndpointGroup = document.getElementById('customEndpointGroup');
+            const endpointInput = document.getElementById('endpointInput');
+            const modelPresetSelect = document.getElementById('modelPresetSelect');
+            const modelInput = document.getElementById('modelInput');
+            const phpAuthEnabledInput = document.getElementById('phpAuthEnabledInput');
+            const phpAuthUrlInput = document.getElementById('phpAuthUrlInput');
+            const localFallbackEnabledInput = document.getElementById('localFallbackEnabledInput');
+            const phpSnippetCode = document.getElementById('phpSnippetCode');
+            const copyPhpBtn = document.getElementById('copyPhpBtn');
+            const clearKeyBtn = document.getElementById('clearKeyBtn');
+
+            const renameModal = document.getElementById('renameModal');
+            const renameForm = document.getElementById('renameForm');
+            const renameInput = document.getElementById('renameInput');
+            const cancelRenameBtn = document.getElementById('cancelRenameBtn');
+
+            const deleteModal = document.getElementById('deleteModal');
+            const deleteChatName = document.getElementById('deleteChatName');
+            const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+            const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toastText');
+
+            // --- Init ---
+            function init() {
+                phpSnippetCode.textContent = PHP_BACKEND_SNIPPET;
+                loadGlobalSettings();
+                initSpeechRecognition();
+                bindEvents();
+                updateAuthBadgeUI();
+
+                const savedUser = safeStorageGet(GLOBAL_KEYS.SESSION_USER);
+                if (savedUser) {
+                    enterDashboard(savedUser);
+                } else {
+                    showAuthScreen();
+                }
+            }
+
+            function loadGlobalSettings() {
+                try {
+                    const raw = safeStorageGet(GLOBAL_KEYS.SETTINGS);
+                    if (raw) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+                    const savedMode = safeStorageGet(GLOBAL_KEYS.MODE);
+                    mode = (savedMode === 'online' || savedMode === 'offline') ? savedMode : (settings.apiKey ? 'online' : 'offline');
+                } catch (err) {
+                    console.error('Settings load error:', err);
+                }
+            }
+
+            function saveGlobalSettings() {
+                safeStorageSet(GLOBAL_KEYS.SETTINGS, JSON.stringify(settings));
+                safeStorageSet(GLOBAL_KEYS.MODE, mode);
+            }
+
+            function loadUserData() {
+                try {
+                    notes = JSON.parse(safeStorageGet(userKey('notes')) || '[]');
+                    tasks = JSON.parse(safeStorageGet(userKey('tasks')) || '[]');
+                    chats = JSON.parse(safeStorageGet(userKey('chats')) || '[]');
+                } catch {
+                    chats = [];
+                    notes = [];
+                    tasks = [];
+                }
+                if (!Array.isArray(chats) || chats.length === 0) {
+                    createNewChat(false);
+                } else {
+                    activeChatId = chats[0].id;
+                }
+            }
+
+            function saveUserData() {
+                try {
+                    safeStorageSet(userKey('chats'), JSON.stringify(chats));
+                    safeStorageSet(userKey('notes'), JSON.stringify(notes));
+                    safeStorageSet(userKey('tasks'), JSON.stringify(tasks));
+                } catch (err) {
+                    console.error('User data save error:', err);
+                    showToast('Storage full — export backup recommended.');
+                }
+            }
+
+            // --- Dual Auth (PHP + Local Fallback) ---
+            function showAuthScreen() {
+                dashboardApp.classList.add('hidden');
+                dashboardApp.classList.remove('flex');
+                authScreen.classList.remove('hidden');
+                authScreen.classList.add('flex');
+                updateAuthBadgeUI();
+            }
+
+            function enterDashboard(username) {
+                currentUser = username;
+                safeStorageSet(GLOBAL_KEYS.SESSION_USER, username);
+                userDisplayName.textContent = username;
+                userAvatar.textContent = username.charAt(0).toUpperCase();
+
+                loadUserData();
+                authScreen.classList.add('hidden');
+                authScreen.classList.remove('flex');
+                dashboardApp.classList.remove('hidden');
+                dashboardApp.classList.add('flex');
+
+                updateNetworkUI();
+                updateModeUI();
+                renderSidebar();
+                renderMessages();
+                renderServiceHub();
+            }
+
+            function updateAuthBadgeUI() {
+                if (settings.phpAuthEnabled && settings.phpAuthUrl) {
+                    authModeBadge.textContent = settings.localFallbackEnabled ? 'PHP + LOCAL' : 'PHP ONLY';
+                    authModeBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono border border-cyan-400/40 bg-cyan-500/10 text-cyan-300 shrink-0';
+                } else {
+                    authModeBadge.textContent = 'LOCAL AUTH';
+                    authModeBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 shrink-0';
+                }
+            }
+
+            function setAuthMode(next) {
+                authMode = next;
+                hideAuthFeedback();
+                if (next === 'login') {
+                    tabLoginBtn.className = 'py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/35 transition';
+                    tabRegisterBtn.className = 'py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                    authHeading.textContent = 'Welcome back';
+                    authSubheading.textContent = 'Sign in to access your workspace';
+                    authSubmitBtn.textContent = 'Sign In to Simon AI';
+                } else {
+                    tabRegisterBtn.className = 'py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/35 transition';
+                    tabLoginBtn.className = 'py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                    authHeading.textContent = 'Create account';
+                    authSubheading.textContent = 'Start your private Simon AI workspace';
+                    authSubmitBtn.textContent = 'Create Account';
+                }
+            }
+
+            function showAuthFeedback(msg, isError = true) {
+                authFeedbackBox.textContent = msg;
+                authFeedbackBox.className = isError
+                    ? 'px-3.5 py-2.5 rounded-xl text-xs border bg-rose-500/15 border-rose-500/40 text-rose-200'
+                    : 'px-3.5 py-2.5 rounded-xl text-xs border bg-emerald-500/15 border-emerald-500/40 text-emerald-200';
+                authFeedbackBox.classList.remove('hidden');
+            }
+
+            function hideAuthFeedback() {
+                authFeedbackBox.classList.add('hidden');
+            }
+
+            function getLocalUsers() {
+                try {
+                    return JSON.parse(safeStorageGet(GLOBAL_KEYS.LOCAL_USERS) || '{}');
+                } catch {
+                    return {};
+                }
+            }
+
+            function runLocalAuth(action, username, password) {
+                const users = getLocalUsers();
+                const encoded = btoa(unescape(encodeURIComponent(password)));
+
+                if (action === 'register') {
+                    if (users[username]) {
+                        throw new Error('Account already exists locally.');
+                    }
+                    users[username] = encoded;
+                    safeStorageSet(GLOBAL_KEYS.LOCAL_USERS, JSON.stringify(users));
+                    return username;
+                }
+
+                if (!users[username]) {
+                    throw new Error('Account not found. Switch to "Create Account" first.');
+                }
+                if (users[username] !== encoded) {
+                    throw new Error('Incorrect password.');
+                }
+                return username;
+            }
+
+            async function runPhpAuth(action, username, password) {
+                const endpoint = (settings.phpAuthUrl || 'auth.php').trim();
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 6000);
+
+                try {
+                    const resp = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action, username, password }),
+                        signal: controller.signal
+                    });
+                    const data = await resp.json().catch(() => ({}));
+                    const ok = Boolean(data.ok || data.success);
+                    if (!resp.ok || !ok) {
+                        throw new Error(data.error || data.message || `PHP auth failed (HTTP ${resp.status})`);
+                    }
+                    const resolvedUser =
+                        (typeof data.user === 'string' && data.user) ||
+                        data.user?.username ||
+                        data.username ||
+                        username;
+                    return String(resolvedUser).toLowerCase();
+                } catch (err) {
+                    if (err.name === 'AbortError') {
+                        throw new Error('PHP server timed out.');
+                    }
+                    throw err;
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
+            async function handleAuthSubmit(e) {
+                e.preventDefault();
+                hideAuthFeedback();
+
+                const username = authUsername.value.trim().toLowerCase();
+                const password = authPassword.value;
+
+                if (username.length < 3 || password.length < 4) {
+                    return showAuthFeedback('Username must be 3+ characters and password 4+ characters.', true);
+                }
+
+                authSubmitBtn.disabled = true;
+                try {
+                    let loggedInUser = null;
+                    const usePhp = Boolean(settings.phpAuthEnabled && (settings.phpAuthUrl || '').trim());
+
+                    if (usePhp) {
+                        try {
+                            loggedInUser = await runPhpAuth(authMode, username, password);
+                            // Mirror credentials locally so offline fallback works seamlessly
+                            const users = getLocalUsers();
+                            users[loggedInUser] = btoa(unescape(encodeURIComponent(password)));
+                            safeStorageSet(GLOBAL_KEYS.LOCAL_USERS, JSON.stringify(users));
+                            showAuthFeedback(`Authenticated via PHP as ${loggedInUser}.`, false);
+                        } catch (phpErr) {
+                            if (settings.localFallbackEnabled) {
+                                loggedInUser = runLocalAuth(authMode, username, password);
+                                showAuthFeedback(`PHP unreachable (${phpErr.message}). Signed in via local fallback.`, false);
+                            } else {
+                                throw phpErr;
+                            }
+                        }
+                    } else {
+                        loggedInUser = runLocalAuth(authMode, username, password);
+                    }
+
+                    authForm.reset();
+                    enterDashboard(loggedInUser);
+                    showToast(authMode === 'login' ? `Welcome back, ${loggedInUser}` : 'Account created!');
+                } catch (err) {
+                    showAuthFeedback(err.message || 'Unable to authenticate.', true);
+                } finally {
+                    authSubmitBtn.disabled = false;
+                }
+            }
+
+            // --- Voice Recognition ---
+            function initSpeechRecognition() {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SR) {
+                    voiceBtn.classList.add('opacity-40');
+                    voiceBtn.title = 'Voice input not supported in this browser';
+                    return;
+                }
+                recognition = new SR();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    promptInput.value = (promptInput.value ? promptInput.value + ' ' : '') + transcript;
+                    autoResizeTextarea();
+                    showToast('Voice captured');
+                };
+                recognition.onerror = () => {
+                    isListening = false;
+                    updateVoiceBtnUI();
+                };
+                recognition.onend = () => {
+                    isListening = false;
+                    updateVoiceBtnUI();
+                };
+            }
+
+            function updateVoiceBtnUI() {
+                if (isListening) {
+                    voiceBtn.classList.add('text-rose-400', 'bg-rose-500/15', 'animate-pulse');
+                    voiceBtn.classList.remove('text-slate-400');
+                } else {
+                    voiceBtn.classList.remove('text-rose-400', 'bg-rose-500/15', 'animate-pulse');
+                    voiceBtn.classList.add('text-slate-400');
+                }
+            }
+
+            // --- Chat CRUD ---
+            function createNewChat(shouldRender = true) {
+                const id = 'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+                chats.unshift({
+                    id,
+                    title: 'New Conversation',
+                    createdAt: Date.now(),
+                    messages: [
+                        {
+                            role: 'assistant',
+                            content:
+                                'Welcome to **Simon AI v3.5** (*Created by Simon*).\n\n' +
+                                '- **Online Mode:** Configure your Gemini or OpenAI-compatible API key in **API / PHP**.\n' +
+                                '- **Offline Mode:** Works instantly without internet — try `solve 24*15`, `note: Buy milk`, `task: Build UI`, `time`, or `Write HTML code`.',
+                            ts: Date.now(),
+                            source: 'system'
+                        }
+                    ]
+                });
+                activeChatId = id;
+                saveUserData();
+                if (shouldRender) {
+                    renderSidebar();
+                    renderMessages();
+                    renderServiceHub();
+                    if (window.innerWidth < 1024) closeMobileSidebar();
+                }
+            }
+
+            function getActiveChat() {
+                return chats.find(c => c.id === activeChatId) || chats[0];
+            }
+
+            function openRenameModal(id) {
+                const target = chats.find(c => c.id === id);
+                if (!target) return;
+                pendingRenameChatId = id;
+                renameInput.value = target.title;
+                renameModal.classList.remove('hidden');
+                renameModal.classList.add('flex');
+                setTimeout(() => renameInput.focus(), 50);
+            }
+
+            function requestDeleteChat(id) {
+                const target = chats.find(c => c.id === id);
+                if (!target) return;
+                pendingDeleteChatId = id;
+                deleteChatName.textContent = `"${target.title}"`;
+                deleteModal.classList.remove('hidden');
+                deleteModal.classList.add('flex');
+            }
+
+            // --- Network & Mode UI ---
+            function updateNetworkUI() {
+                const online = navigator.onLine;
+                if (online) {
+                    networkPill.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+                    networkDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    networkText.textContent = 'ONLINE';
+                } else {
+                    networkPill.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border border-amber-500/40 bg-amber-500/10 text-amber-300';
+                    networkDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                    networkText.textContent = 'OFFLINE';
+                }
+                if (currentUser) renderServiceHub();
+            }
+
+            function updateModeUI() {
+                const isOnline = mode === 'online';
+                modeOnlineBtn.className = isOnline
+                    ? 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition'
+                    : 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+                modeOfflineBtn.className = !isOnline
+                    ? 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition'
+                    : 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+
+                if (isOnline) {
+                    activeEngineBadge.textContent = settings.apiKey ? `ONLINE • ${settings.provider.toUpperCase()}` : 'ONLINE • KEY REQUIRED';
+                    activeEngineBadge.className = settings.apiKey
+                        ? 'max-w-full px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono border border-cyan-400/40 bg-cyan-500/10 text-cyan-300 truncate shrink-0'
+                        : 'max-w-full px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono border border-amber-400/40 bg-amber-500/10 text-amber-300 truncate shrink-0';
+                } else {
+                    activeEngineBadge.textContent = 'OFFLINE • LOCAL ENGINE';
+                    activeEngineBadge.className = 'max-w-full px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono border border-emerald-400/40 bg-emerald-500/10 text-emerald-300 truncate shrink-0';
+                }
+                if (currentUser) renderServiceHub();
+            }
+
+            function renderServiceHub() {
+                const voiceSupported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+                const apiReady = Boolean(settings.apiKey) && navigator.onLine;
+                const services = [
+                    { name: 'Core Chat Engine', meta: 'v3.5 Ready', ok: true, label: 'ACTIVE' },
+                    { name: 'User History', meta: `${chats.length} chats • ${notes.length} notes`, ok: true, label: 'SAVED' },
+                    { name: 'Auth Layer', meta: settings.phpAuthEnabled ? 'PHP + Local' : 'Local Auth', ok: true, label: 'OK' },
+                    { name: 'API Gateway', meta: settings.apiKey ? settings.provider.toUpperCase() : 'No key set', ok: apiReady, label: apiReady ? 'READY' : 'STANDBY' },
+                    { name: 'Voice Input', meta: voiceSupported ? 'Web Speech API' : 'Not supported', ok: voiceSupported, label: voiceSupported ? 'READY' : 'N/A' }
+                ];
+
+                serviceHub.innerHTML = services.map(s => `
+                    <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800/90 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-slate-200 truncate">${escapeHtml(s.name)}</p>
+                            <p class="text-[10px] font-mono text-slate-500 truncate">${escapeHtml(s.meta)}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold shrink-0 ${s.ok ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">
+                            ${s.label}
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            function renderSidebar() {
+                chatCountBadge.textContent = chats.length;
+                chatList.innerHTML = chats.map(c => {
+                    const isActive = c.id === activeChatId;
+                    return `
+                        <div class="group flex items-center justify-between gap-1 px-2.5 py-2 rounded-xl cursor-pointer transition ${isActive ? 'bg-cyan-500/15 border border-cyan-400/35 text-cyan-100' : 'hover:bg-slate-800/60 text-slate-300 border border-transparent'}" data-chat-id="${escapeHtml(c.id)}">
+                            <span class="text-xs font-medium truncate flex-1">${escapeHtml(c.title)}</span>
+                            <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition">
+                                <button type="button" data-rename-id="${escapeHtml(c.id)}" title="Rename chat" class="p-1 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                    </svg>
+                                </button>
+                                <button type="button" data-delete-id="${escapeHtml(c.id)}" title="Delete chat" class="p-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                chatList.querySelectorAll('[data-chat-id]').forEach(el => {
+                    el.addEventListener('click', (e) => {
+                        if (e.target.closest('[data-delete-id]') || e.target.closest('[data-rename-id]')) return;
+                        activeChatId = el.dataset.chatId;
+                        renderSidebar();
+                        renderMessages();
+                        if (window.innerWidth < 1024) closeMobileSidebar();
+                    });
+                });
+
+                chatList.querySelectorAll('[data-rename-id]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openRenameModal(btn.dataset.renameId);
+                    });
+                });
+
+                chatList.querySelectorAll('[data-delete-id]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        requestDeleteChat(btn.dataset.deleteId);
+                    });
+                });
+            }
+
+            // --- Markdown & Escaping ---
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str ?? '';
+                return div.innerHTML;
+            }
+
+            function renderMarkdown(raw) {
+                const codeBlocks = [];
+                let text = String(raw || '').replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+                    const idx = codeBlocks.length;
+                    codeBlocks.push(`
+                        <div class="my-2.5 rounded-xl overflow-hidden border border-cyan-500/25 bg-slate-950">
+                            <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+                                <span>${escapeHtml(lang || 'code')}</span>
+                                <button type="button" class="copy-code-btn px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 transition">Copy</button>
+                            </div>
+                            <pre class="p-3 overflow-x-auto m-0 border-0"><code class="text-cyan-100">${escapeHtml(code.replace(/\n$/, ''))}</code></pre>
+                        </div>
+                    `);
+                    return `%%CODEBLOCK_${idx}%%`;
+                });
+
+                text = escapeHtml(text);
+                text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+                text = text.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+                text = text.replace(/\*([^*]+)\*/g, '<em class="italic">$1</em>');
+                text = text.replace(/^- (.+)$/gm, '<div class="flex gap-2 my-0.5"><span class="text-cyan-400">•</span><span>$1</span></div>');
+                text = text.replace(/\n/g, '<br>');
+                text = text.replace(/%%CODEBLOCK_(\d+)%%/g, (_, i) => codeBlocks[Number(i)] || '');
+                return text;
+            }
+
+            function renderMessages() {
+                const chat = getActiveChat();
+                if (!chat) return;
+                activeChatTitle.textContent = chat.title;
+
+                messagesContainer.innerHTML = chat.messages.map(msg => {
+                    if (msg.role === 'user') {
+                        return `
+                            <div class="flex justify-end w-full">
+                                <div class="max-w-[85%] sm:max-w-[75%] xl:max-w-[65%] px-4 py-3 rounded-2xl rounded-br-md bg-gradient-to-br from-cyan-600/30 to-blue-600/30 border border-cyan-400/30 text-sm text-slate-100 leading-relaxed shadow-md">
+                                    ${escapeHtml(msg.content).replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        `;
+                    }
+                    const isError = msg.source === 'error';
+                    return `
+                        <div class="flex items-start gap-3 w-full">
+                            <div class="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center border ${isError ? 'bg-rose-500/15 border-rose-500/40 text-rose-400' : 'bg-cyan-500/15 border-cyan-400/35 text-cyan-300'} font-mono text-xs font-bold">
+                                S
+                            </div>
+                            <div class="max-w-[88%] sm:max-w-[80%] xl:max-w-[72%] px-4 py-3 rounded-2xl rounded-tl-md glass ${isError ? 'border-rose-500/40' : ''} text-sm text-slate-200 leading-relaxed chat-prose">
+                                ${renderMarkdown(msg.content)}
+                                ${isError ? `
+                                    <div class="mt-3 pt-2 border-t border-slate-700/60">
+                                        <button type="button" data-fallback-offline="true" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 transition">
+                                            Switch to Offline Mode
+                                        </button>
+                                    </div>
+                                ` : ''}
+                                <div class="mt-2 flex items-center gap-2 text-[10px] font-mono text-slate-500">
+                                    <span>${msg.source ? msg.source.toUpperCase() : 'SIMON'}</span>
+                                    <span>•</span>
+                                    <span>${new Date(msg.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                if (isGenerating) {
+                    messagesContainer.insertAdjacentHTML('beforeend', `
+                        <div class="flex items-start gap-3 w-full">
+                            <div class="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-mono text-xs font-bold">S</div>
+                            <div class="px-4 py-3.5 rounded-2xl rounded-tl-md glass flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-cyan-400 typing-dot"></span>
+                                <span class="w-2 h-2 rounded-full bg-cyan-400 typing-dot"></span>
+                                <span class="w-2 h-2 rounded-full bg-cyan-400 typing-dot"></span>
+                            </div>
+                        </div>
+                    `);
+                }
+
+                messagesContainer.querySelectorAll('.copy-code-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const codeEl = btn.closest('div').nextElementSibling?.querySelector('code');
+                        if (!codeEl) return;
+                        copyText(codeEl.textContent);
+                        const prev = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(() => { btn.textContent = prev; }, 1500);
+                    });
+                });
+
+                messagesContainer.querySelectorAll('[data-fallback-offline]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        mode = 'offline';
+                        saveGlobalSettings();
+                        updateModeUI();
+                        showToast('Switched to Offline Mode');
+                    });
+                });
+
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+
+            // --- Offline Engine ---
+            function safeEvalMath(expr) {
+                const cleaned = expr.replace(/\s+/g, '');
+                if (!/^[0-9+\-*/().%^]+$/.test(cleaned)) return null;
+                try {
+                    const result = Function('"use strict"; return (' + cleaned.replace(/\^/g, '**') + ')')();
+                    return (typeof result === 'number' && Number.isFinite(result)) ? result : null;
+                } catch {
+                    return null;
+                }
+            }
+
+            function runOfflineEngine(input) {
+                const raw = input.trim();
+                const lower = raw.toLowerCase();
+
+                if (lower.startsWith('note:') || lower.startsWith('save note:')) {
+                    const content = raw.replace(/^(save\s+)?note:\s*/i, '').trim();
+                    if (!content) return 'Include text after `note:`. Example: `note: Build Simon AI`.';
+                    notes.unshift({ id: Date.now(), text: content, ts: Date.now() });
+                    saveUserData();
+                    renderServiceHub();
+                    return `Saved note to **Local Memory**:\n- "${content}"\n\nTotal notes: **${notes.length}**.`;
+                }
+                if (lower.includes('show my notes') || lower === 'notes' || lower.includes('list notes')) {
+                    if (notes.length === 0) return 'No notes saved yet. Try `note: My idea`.';
+                    return `**Saved Notes (${notes.length}):**\n` + notes.map((n, i) => `- ${i + 1}. ${n.text}`).join('\n');
+                }
+                if (lower.startsWith('task:') || lower.startsWith('todo:')) {
+                    const content = raw.replace(/^(task|todo):\s*/i, '').trim();
+                    if (!content) return 'Include text after `task:`. Example: `task: Test offline mode`.';
+                    tasks.unshift({ id: Date.now(), text: content, done: false });
+                    saveUserData();
+                    return `Added task:\n- [ ] ${content}\n\nType \`tasks\` to view all.`;
+                }
+                if (lower === 'tasks' || lower === 'todo' || lower.includes('show tasks')) {
+                    if (tasks.length === 0) return 'No tasks saved yet. Try `task: Deploy auth.php`.';
+                    return `**Local Tasks (${tasks.length}):**\n` + tasks.map((t, i) => `- ${i + 1}. ${t.text}`).join('\n');
+                }
+                if (lower.startsWith('solve ') || lower.startsWith('calc ') || /^[0-9(][0-9+\-*/().%^ ]+$/.test(raw)) {
+                    const expr = raw.replace(/^(solve|calc)\s+/i, '').trim();
+                    const res = safeEvalMath(expr);
+                    if (res !== null) return `**Math Result:**\n- Expression: \`${expr}\`\n- Answer: **${res}**`;
+                }
+                if (lower.includes('time') || lower.includes('date') || lower.includes('today')) {
+                    const now = new Date();
+                    return `**Local Clock:**\n- Date: **${now.toLocaleDateString()}**\n- Time: **${now.toLocaleTimeString()}**`;
+                }
+                if (lower.includes('status') || lower.includes('health')) {
+                    return `**Simon AI v3.5 Status:**\n- User: **${currentUser}**\n- Mode: **${mode.toUpperCase()}**\n- Network: **${navigator.onLine ? 'ONLINE' : 'OFFLINE'}**\n- Chats: **${chats.length}** | Notes: **${notes.length}**\n- API Key: **${settings.apiKey ? 'CONFIGURED' : 'NOT SET'}**`;
+                }
+                if (lower.includes('html') || lower.includes('button') || lower.includes('code')) {
+                    return (
+                        'Here is a glowing futuristic button:\n' +
+                        '```html\n' +
+                        '<button class="px-6 py-3 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 hover:bg-cyan-500/30 transition">\n' +
+                        '  Launch Simon AI\n' +
+                        '</button>\n' +
+                        '```'
+                    );
+                }
+                if (lower.includes('study plan') || lower.includes('study')) {
+                    return '**7-Day Study Plan:**\n- **Day 1:** Set goals & gather sources.\n- **Day 2:** Core concepts & notes.\n- **Day 3:** Practice exercises.\n- **Day 4:** Active recall.\n- **Day 5:** Mini-project.\n- **Day 6:** Review weak areas.\n- **Day 7:** Self-test.';
+                }
+                return `Received *"${raw}"* in **Offline Mode**.\nTry \`solve 24*15\`, \`note: Idea\`, \`task: Next step\`, \`Write HTML code\`, or \`System status\`.`;
+            }
+
+            // --- Online API Call ---
+            async function callGeminiModel(model, contents) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    const err = new Error(data?.error?.message || `Gemini HTTP ${resp.status}`);
+                    err.status = resp.status;
+                    throw err;
+                }
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!reply) throw new Error('Empty response from Gemini.');
+                return reply;
+            }
+
+            async function callOnlineAPI(chat) {
+                if (!settings.apiKey) throw new Error('No API key set. Click "API / PHP" to add your key.');
+                if (!navigator.onLine) throw new Error('You are offline. Switch to Offline Mode or reconnect.');
+
+                const recent = chat.messages.filter(m => m.role === 'user' || m.role === 'assistant').slice(-10);
+                if (settings.provider === 'gemini') {
+                    const primaryModel = (settings.model || 'gemini-3.5-flash-lite').trim().replace(/^models\//, '');
+                    const contents = recent.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+                    try {
+                        return await callGeminiModel(primaryModel, contents);
+                    } catch (err) {
+                        const fallbackModel = 'gemini-3.5-flash';
+                        if (primaryModel !== fallbackModel && (err.status === 404 || /no longer available|not found/i.test(err.message))) {
+                            return await callGeminiModel(fallbackModel, contents);
+                        }
+                        throw err;
+                    }
+                } else {
+                    const resp = await fetch((settings.endpoint || 'https://api.openai.com/v1/chat/completions').trim(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${settings.apiKey}` },
+                        body: JSON.stringify({
+                            model: (settings.model || 'gpt-4o-mini').trim(),
+                            messages: recent.map(m => ({ role: m.role, content: m.content }))
+                        })
+                    });
+                    const data = await resp.json().catch(() => ({}));
+                    if (!resp.ok) throw new Error(data?.error?.message || `API HTTP ${resp.status}`);
+                    const reply = data?.choices?.[0]?.message?.content;
+                    if (!reply) throw new Error('Empty response from API.');
+                    return reply;
+                }
+            }
+
+            async function sendMessage(text) {
+                const content = text.trim();
+                if (!content || isGenerating) return;
+                const chat = getActiveChat();
+                if (!chat) return;
+
+                if (chat.title === 'New Conversation') {
+                    chat.title = content.length > 34 ? content.slice(0, 34) + '…' : content;
+                }
+                chat.messages.push({ role: 'user', content, ts: Date.now() });
+                promptInput.value = '';
+                autoResizeTextarea();
+                isGenerating = true;
+                sendBtn.disabled = true;
+                saveUserData();
+                renderSidebar();
+                renderMessages();
+
+                try {
+                    let reply, source = mode;
+                    if (mode === 'online') {
+                        reply = await callOnlineAPI(chat);
+                        source = settings.provider;
+                    } else {
+                        await new Promise(r => setTimeout(r, 220));
+                        reply = runOfflineEngine(content);
+                    }
+                    chat.messages.push({ role: 'assistant', content: reply, ts: Date.now(), source });
+                } catch (err) {
+                    chat.messages.push({ role: 'assistant', content: `**Online API Error:** ${err.message}`, ts: Date.now(), source: 'error' });
+                } finally {
+                    isGenerating = false;
+                    sendBtn.disabled = false;
+                    saveUserData();
+                    renderMessages();
+                    renderServiceHub();
+                }
+            }
+
+            // --- Export / Utilities ---
+            function downloadFile(filename, content, mime) {
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            }
+
+            function copyText(str) {
+                const ta = document.createElement('textarea');
+                ta.value = str;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+
+            function autoResizeTextarea() {
+                promptInput.style.height = 'auto';
+                promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
+            }
+
+            function showToast(msg) {
+                toastText.textContent = msg;
+                toast.classList.remove('hidden');
+                toast.classList.add('flex');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add('hidden');
+                    toast.classList.remove('flex');
+                }, 2400);
+            }
+
+            function openMobileSidebar() {
+                sidebar.classList.remove('-translate-x-full');
+                sidebarBackdrop.classList.remove('hidden');
+            }
+
+            function closeMobileSidebar() {
+                sidebar.classList.add('-translate-x-full');
+                sidebarBackdrop.classList.add('hidden');
+            }
+
+            function toggleSidebar() {
+                if (window.innerWidth < 1024) {
+                    if (sidebar.classList.contains('-translate-x-full')) openMobileSidebar();
+                    else closeMobileSidebar();
+                } else {
+                    sidebar.classList.toggle('lg:hidden');
+                }
+            }
+
+            function syncModelPresetFromInput() {
+                const current = (modelInput.value || '').trim();
+                const presets = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gpt-4o-mini'];
+                modelPresetSelect.value = presets.includes(current) ? current : 'custom';
+            }
+
+            function openSettings() {
+                providerSelect.value = settings.provider || 'gemini';
+                apiKeyInput.value = settings.apiKey || '';
+                endpointInput.value = settings.endpoint || 'https://api.openai.com/v1/chat/completions';
+                modelInput.value = (settings.model || (settings.provider === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini')).replace(/^models\//, '');
+                syncModelPresetFromInput();
+                phpAuthEnabledInput.checked = Boolean(settings.phpAuthEnabled);
+                phpAuthUrlInput.value = settings.phpAuthUrl || 'auth.php';
+                localFallbackEnabledInput.checked = settings.localFallbackEnabled !== false;
+                toggleEndpointField();
+                settingsModal.classList.remove('hidden');
+                settingsModal.classList.add('flex');
+            }
+
+            function closeSettings() {
+                settingsModal.classList.add('hidden');
+                settingsModal.classList.remove('flex');
+            }
+
+            function toggleEndpointField() {
+                if (providerSelect.value === 'openai') {
+                    customEndpointGroup.classList.remove('hidden');
+                    if (!modelInput.value || modelInput.value.startsWith('gemini')) {
+                        modelInput.value = 'gpt-4o-mini';
+                        syncModelPresetFromInput();
+                    }
+                } else {
+                    customEndpointGroup.classList.add('hidden');
+                    if (!modelInput.value || modelInput.value.startsWith('gpt-')) {
+                        modelInput.value = 'gemini-3.5-flash-lite';
+                        syncModelPresetFromInput();
+                    }
+                }
+            }
+
+            // --- Bind Events ---
+            function bindEvents() {
+                window.addEventListener('online', updateNetworkUI);
+                window.addEventListener('offline', updateNetworkUI);
+
+                tabLoginBtn.addEventListener('click', () => setAuthMode('login'));
+                tabRegisterBtn.addEventListener('click', () => setAuthMode('register'));
+                authForm.addEventListener('submit', handleAuthSubmit);
+                openPhpFromAuthBtn.addEventListener('click', openSettings);
+
+                logoutBtn.addEventListener('click', () => {
+                    safeStorageRemove(GLOBAL_KEYS.SESSION_USER);
+                    currentUser = null;
+                    hideAuthFeedback();
+                    showAuthScreen();
+                    showToast('Signed out');
+                });
+
+                sidebarToggleBtn.addEventListener('click', toggleSidebar);
+                sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+                newChatBtn.addEventListener('click', () => createNewChat(true));
+                renameActiveChatBtn.addEventListener('click', () => {
+                    const chat = getActiveChat();
+                    if (chat) openRenameModal(chat.id);
+                });
+
+                modeOnlineBtn.addEventListener('click', () => {
+                    mode = 'online';
+                    saveGlobalSettings();
+                    updateModeUI();
+                    if (!settings.apiKey) openSettings();
+                });
+
+                modeOfflineBtn.addEventListener('click', () => {
+                    mode = 'offline';
+                    saveGlobalSettings();
+                    updateModeUI();
+                    showToast('Offline Mode active');
+                });
+
+                chatForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    sendMessage(promptInput.value);
+                });
+
+                promptInput.addEventListener('input', autoResizeTextarea);
+                promptInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage(promptInput.value);
+                    }
+                });
+
+                document.querySelectorAll('.quick-chip').forEach(chip => {
+                    chip.addEventListener('click', () => sendMessage(chip.dataset.prompt));
+                });
+
+                voiceBtn.addEventListener('click', () => {
+                    if (!recognition) return showToast('Voice input not supported');
+                    if (isListening) {
+                        recognition.stop();
+                        isListening = false;
+                    } else {
+                        recognition.start();
+                        isListening = true;
+                        showToast('Listening...');
+                    }
+                    updateVoiceBtnUI();
+                });
+
+                exportMdBtn.addEventListener('click', () => {
+                    const chat = getActiveChat();
+                    if (!chat) return;
+                    const md = [`# ${chat.title}`, `_Exported from Simon AI v3.5 (${currentUser})_`, '', ...chat.messages.map(m => `### ${m.role === 'user' ? 'You' : 'Simon AI'}\n\n${m.content}\n`)].join('\n');
+                    downloadFile(`simon-ai-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown');
+                    showToast('Exported Markdown');
+                });
+
+                exportJsonBtn.addEventListener('click', () => {
+                    downloadFile(`simon-ai-${currentUser}-backup.json`, JSON.stringify({ user: currentUser, version: '3.5', chats, notes, tasks }, null, 2), 'application/json');
+                    showToast('Exported JSON backup');
+                });
+
+                openSettingsBtn.addEventListener('click', openSettings);
+                closeSettingsBtn.addEventListener('click', closeSettings);
+                cancelSettingsBtn.addEventListener('click', closeSettings);
+                providerSelect.addEventListener('change', toggleEndpointField);
+                modelPresetSelect.addEventListener('change', () => {
+                    if (modelPresetSelect.value !== 'custom') {
+                        modelInput.value = modelPresetSelect.value;
+                    } else {
+                        modelInput.focus();
+                    }
+                });
+                modelInput.addEventListener('input', syncModelPresetFromInput);
+
+                copyPhpBtn.addEventListener('click', () => {
+                    copyText(PHP_BACKEND_SNIPPET);
+                    copyPhpBtn.textContent = 'Copied!';
+                    setTimeout(() => { copyPhpBtn.textContent = 'Copy PHP'; }, 1500);
+                });
+
+                clearKeyBtn.addEventListener('click', () => {
+                    settings.apiKey = '';
+                    apiKeyInput.value = '';
+                    saveGlobalSettings();
+                    updateModeUI();
+                    showToast('API key cleared');
+                });
+
+                settingsForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    settings.provider = providerSelect.value;
+                    settings.apiKey = apiKeyInput.value.trim();
+                    settings.endpoint = endpointInput.value.trim() || 'https://api.openai.com/v1/chat/completions';
+                    const defaultModel = settings.provider === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini';
+                    settings.model = (modelInput.value.trim() || defaultModel).replace(/^models\//, '');
+                    settings.phpAuthEnabled = phpAuthEnabledInput.checked;
+                    settings.phpAuthUrl = phpAuthUrlInput.value.trim() || 'auth.php';
+                    settings.localFallbackEnabled = localFallbackEnabledInput.checked;
+                    saveGlobalSettings();
+                    updateAuthBadgeUI();
+                    updateModeUI();
+                    closeSettings();
+                    showToast('Settings saved');
+                });
+
+                cancelRenameBtn.addEventListener('click', () => {
+                    pendingRenameChatId = null;
+                    renameModal.classList.add('hidden');
+                    renameModal.classList.remove('flex');
+                });
+                renameForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const newTitle = renameInput.value.trim();
+                    if (!newTitle || !pendingRenameChatId) return;
+                    chats = chats.map(c => c.id === pendingRenameChatId ? { ...c, title: newTitle } : c);
+                    saveUserData();
+                    renderSidebar();
+                    renderMessages();
+                    pendingRenameChatId = null;
+                    renameModal.classList.add('hidden');
+                    renameModal.classList.remove('flex');
+                    showToast('Chat renamed');
+                });
+
+                cancelDeleteBtn.addEventListener('click', () => {
+                    pendingDeleteChatId = null;
+                    deleteModal.classList.add('hidden');
+                    deleteModal.classList.remove('flex');
+                });
+                confirmDeleteBtn.addEventListener('click', () => {
+                    if (!pendingDeleteChatId) return;
+                    chats = chats.filter(c => c.id !== pendingDeleteChatId);
+                    if (chats.length === 0) createNewChat(false);
+                    else if (activeChatId === pendingDeleteChatId) activeChatId = chats[0].id;
+                    pendingDeleteChatId = null;
+                    deleteModal.classList.add('hidden');
+                    deleteModal.classList.remove('flex');
+                    saveUserData();
+                    renderSidebar();
+                    renderMessages();
+                    renderServiceHub();
+                    showToast('Conversation deleted');
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        closeSettings();
+                        renameModal.classList.add('hidden');
+                        renameModal.classList.remove('flex');
+                        deleteModal.classList.add('hidden');
+                        deleteModal.classList.remove('flex');
+                        closeMobileSidebar();
+                    }
+                });
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
